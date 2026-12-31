@@ -1,0 +1,2 @@
+# Copy to .dev.vars (gitignored) for local development. Use a different, long passphrase in production.
+FAMILY_PASSWORD=replace-with-a-long-local-passphrase
