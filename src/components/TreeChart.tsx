@@ -42,7 +42,8 @@ export function TreeChart({ tree, focusId, spotlightId, onSelect }: Props) {
     chart.setShowSiblingsOfMain(true)
     chart.setCardXSpacing(230)
     chart.setCardYSpacing(180)
-    chart.setTransitionTime(300)
+    // Short, because the library also staggers each generation by 40% of this on a redraw.
+    chart.setTransitionTime(120)
     const cards = chart.setCardHtml()
     cards.setCardDim({ w: 200, h: 120 })
     cards.setCardInnerHtmlCreator((d) => {
@@ -72,7 +73,7 @@ export function TreeChart({ tree, focusId, spotlightId, onSelect }: Props) {
   }, [spotlightId])
 
   const zoom = (amount: number) =>
-    handlers.manualZoom({ amount, svg: chartRef.current!.svg as SVGElement, transition_time: 200 })
+    handlers.manualZoom({ amount, svg: chartRef.current!.svg as SVGElement, transition_time: 120 })
 
   return (
     <>
