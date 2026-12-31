@@ -5,5 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "family-tree"
-# Replace with the ID printed by `npx wrangler d1 create family-tree`
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "673b6649-dfa5-4554-b971-ef9e8de3259c"
