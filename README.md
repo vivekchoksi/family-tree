@@ -34,7 +34,7 @@ Use a long passphrase: it is the only lock. Changing it signs everyone out (rede
 
 ## Backups
 
-**Export** downloads the current tree as JSON. Do not commit exports. D1 Time Travel can also restore the whole database to any minute in the last 7 days on the free plan.
+**Download JSON** saves the current tree as JSON. Do not commit exports. D1 Time Travel can also restore the whole database to any minute in the last 7 days on the free plan.
 
 ## Layout
 

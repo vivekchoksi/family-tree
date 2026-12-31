@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Saved } from './api'
+import { Footer } from './components/Footer'
 import { History } from './components/History'
 import { Login } from './components/Login'
 import { PersonForm } from './components/PersonForm'
 import { PersonPanel } from './components/PersonPanel'
 import { SearchBar } from './components/SearchBar'
 import { TreeChart } from './components/TreeChart'
+import { readEditorName } from './editorName'
 import { branchOf } from './model/branch'
 import { addPerson } from './model/mutations'
+import { overviewRoot } from './model/overview'
 import { hasPerson } from './model/relations'
 import type { Tree } from './model/types'
 
 const BROWSE_DEPTH = 2
-const NAME_KEY = 'family-tree-editor'
 
 /** Only random IDs go in the address, never names. */
 function readUrl() {
@@ -27,7 +29,8 @@ export function App() {
   const [view, setView] = useState(readUrl)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [panel, setPanel] = useState<'history' | 'new' | null>(null)
-  const [editor, setEditor] = useState(() => localStorage.getItem(NAME_KEY) ?? '')
+  // Bumped by Reset view so the chart redraws with its original zoom.
+  const [resets, setResets] = useState(0)
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) setLocked(true)
@@ -76,13 +79,23 @@ export function App() {
     [saved, branchId],
   )
 
+  const root = useMemo(() => saved && overviewRoot(saved.tree), [saved])
+  const overviewCount = useMemo(
+    () => (saved && root ? Object.keys(branchOf(saved.tree, root).people).length : 0),
+    [saved, root],
+  )
+
   if (locked) return <Login onDone={load} />
   if (!saved || !shown) return <p className="p-6">{message || 'Loading…'}</p>
 
   const { tree, revision } = saved
+  const editor = readEditorName()
   const save = (next: Tree, note: string) => commit(api.save(next, revision, editor, note))
   const ids = Object.keys(tree.people)
-  const focusId = view.focus && hasPerson(tree, view.focus) ? view.focus : ids[0]
+  const picked = view.focus && hasPerson(tree, view.focus) ? view.focus : null
+  // With nobody picked, show every generation of the largest family line.
+  const overview = picked === null
+  const focusId = picked ?? root ?? ids[0]
   const branch = branchId !== null
   const selected = selectedId && hasPerson(tree, selectedId) ? selectedId : null
 
@@ -92,6 +105,20 @@ export function App() {
     setPanel(null)
     if (!branch) show(id, false)
     else if (!hasPerson(shown, id)) show(id, true)
+  }
+
+  /** In the opening view a click only shows details; elsewhere it also re-centres. */
+  const clickCard = (id: string) => {
+    if (!overview) return jumpTo(id)
+    setSelectedId(id)
+    setPanel(null)
+  }
+
+  const resetView = () => {
+    setSelectedId(null)
+    setPanel(null)
+    setResets((n) => n + 1)
+    show(null, false)
   }
 
   const exportJson = () => {
@@ -108,6 +135,9 @@ export function App() {
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-300 bg-white p-2">
         <h1 className="mr-2 font-semibold">Family tree</h1>
         <SearchBar tree={tree} onPick={jumpTo} />
+        <button className="btn" onClick={resetView}>
+          Reset view
+        </button>
         <button
           className="btn"
           onClick={() => {
@@ -120,20 +150,9 @@ export function App() {
         <button className="btn" onClick={() => setPanel('history')}>
           History
         </button>
-        <button className="btn" onClick={exportJson}>
-          Export
+        <button className="btn" onClick={exportJson} title="Save a copy of the whole tree to your computer">
+          Download JSON
         </button>
-        <input
-          className="field ml-auto w-40!"
-          aria-label="Your name, shown in History"
-          placeholder="Your name"
-          maxLength={80}
-          value={editor}
-          onChange={(e) => {
-            setEditor(e.target.value)
-            localStorage.setItem(NAME_KEY, e.target.value)
-          }}
-        />
       </header>
 
       {message && (
@@ -156,17 +175,24 @@ export function App() {
         </div>
       )}
 
+      {overview && overviewCount > 0 && overviewCount < ids.length && (
+        <p className="px-3 py-1 text-xs text-stone-500">
+          Showing {overviewCount} of {ids.length} people. Search to find the others.
+        </p>
+      )}
+
       <main className="flex min-h-0 flex-1 max-md:flex-col">
         <div className="relative min-h-0 min-w-0 flex-1">
           {focusId === undefined ? (
             <p className="p-6 text-stone-600">The tree is empty. Use “+ Person” to add the first one.</p>
           ) : (
             <TreeChart
+              key={resets}
               tree={shown}
               focusId={focusId}
               selectedId={selected}
-              depth={branch ? undefined : BROWSE_DEPTH}
-              onSelect={jumpTo}
+              depth={branch || overview ? undefined : BROWSE_DEPTH}
+              onSelect={clickCard}
             />
           )}
         </div>
@@ -211,6 +237,7 @@ export function App() {
           )
         )}
       </main>
+      <Footer />
     </div>
   )
 }

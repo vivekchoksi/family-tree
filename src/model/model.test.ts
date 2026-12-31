@@ -2,6 +2,7 @@ import { calculateTree } from 'family-chart'
 import { describe, expect, it } from 'vitest'
 import { branchOf } from './branch'
 import { addPerson, link, removePerson, unlink } from './mutations'
+import { overviewRoot } from './overview'
 import { partnersOf } from './relations'
 import { toChartData } from './toChartData'
 import { emptyTree, type Gender, type Tree } from './types'
@@ -52,6 +53,15 @@ describe('branch mode', () => {
   })
   it('produces a tree that is still valid', () => {
     expect(() => parseTree(branchOf(sample(), 'cal'))).not.toThrow()
+  })
+})
+
+describe('opening view', () => {
+  it('starts from the ancestor with the largest line', () => {
+    expect(overviewRoot(sample())).toBe('gran')
+  })
+  it('handles an empty tree', () => {
+    expect(overviewRoot(emptyTree())).toBeUndefined()
   })
 })
 

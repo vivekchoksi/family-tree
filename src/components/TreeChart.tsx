@@ -4,18 +4,12 @@ import { escapeHtml, lifespan } from '../format'
 import { toChartData, type ChartDatum } from '../model/toChartData'
 import type { Person, Tree } from '../model/types'
 
-const COLOURS = {
-  male: 'border-sky-400 bg-sky-50',
-  female: 'border-rose-400 bg-rose-50',
-  unspecified: 'border-stone-400 bg-stone-50',
-}
-
 const SELECTED = ['ring-4', 'ring-emerald-600']
 
 function cardHtml(person: Person, selected: boolean): string {
   const line = (text: string, classes: string) =>
     text ? `<div class="${classes}">${escapeHtml(text)}</div>` : ''
-  return `<div data-person="${person.id}" class="h-[120px] w-[200px] cursor-pointer overflow-hidden rounded-lg border-2 p-2 text-left leading-tight text-stone-900 shadow-sm ${COLOURS[person.gender]} ${selected ? SELECTED.join(' ') : ''}">
+  return `<div data-person="${person.id}" class="h-[120px] w-[200px] cursor-pointer overflow-hidden rounded-lg border-2 border-stone-400 bg-white p-2 text-left leading-tight text-stone-900 shadow-sm ${selected ? SELECTED.join(' ') : ''}">
     ${line(person.name, 'truncate text-sm font-semibold')}
     ${line(lifespan(person), 'text-xs')}
     ${line(person.place ?? '', 'truncate text-xs text-stone-600')}
