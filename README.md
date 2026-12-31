@@ -25,7 +25,7 @@ For live reload, keep `npx wrangler pages dev` running and start `npm run dev` i
 npx wrangler login
 npx wrangler d1 create family-tree          # copy database_id into wrangler.toml
 npm run db:remote
-npx wrangler pages project create family-tree --production-branch main
+npx wrangler pages project create vchoksi-family-tree --production-branch main
 npx wrangler pages secret put FAMILY_PASSWORD
 npm run deploy
 ```
