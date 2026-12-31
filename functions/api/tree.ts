@@ -6,6 +6,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => json(await la
 export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   const body = await readBody(request)
   if (!body) return error(400, 'Invalid request.')
-  const { tree, baseRevision, editor, note } = body
-  return saveRevision(env, { tree, baseRevision, editor, note })
+  const { tree, baseRevision, editor, email, note } = body
+  return saveRevision(env, { tree, baseRevision, editor, email, note })
 }

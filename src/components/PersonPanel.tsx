@@ -8,6 +8,7 @@ import { PersonForm } from './PersonForm'
 interface Props {
   tree: Tree
   id: string
+  canEdit: boolean
   onSave: (next: Tree, note: string) => Promise<boolean>
   onSelect: (id: string) => void
   onClose: () => void
@@ -16,7 +17,7 @@ interface Props {
 
 type Mode = { name: 'view' } | { name: 'edit' } | { name: 'add'; kind: RelationKind }
 
-export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Props) {
+export function PersonPanel({ tree, id, canEdit, onSave, onSelect, onClose, onError }: Props) {
   const [mode, setMode] = useState<Mode>({ name: 'view' })
   const [existingId, setExistingId] = useState('')
   const [secondParentId, setSecondParentId] = useState('')
@@ -52,7 +53,7 @@ export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Pr
               <button className="cursor-pointer text-left underline" onClick={() => onSelect(x)}>
                 {nameOf(x)}
               </button>
-              <button
+              {canEdit && <button
                 className="cursor-pointer text-xs text-stone-500 hover:text-red-700"
                 onClick={() => {
                   if (confirm(`Remove the link between ${person.name} and ${nameOf(x)}? Both people stay in the tree.`)) {
@@ -61,7 +62,7 @@ export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Pr
                 }}
               >
                 unlink
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
@@ -79,17 +80,22 @@ export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Pr
 
       {mode.name === 'view' && (
         <>
-          <p className="text-sm text-stone-600">{[lifespan(person), person.place].filter(Boolean).join(' · ')}</p>
+          {lifespan(person) && <p className="text-sm text-stone-600">{lifespan(person)}</p>}
+          {person.place && (
+            <p className="text-sm text-stone-600">
+              {person.deathYear ? 'Last lived in' : 'Current city'}: {person.place}
+            </p>
+          )}
           {person.bio && <p className="text-sm whitespace-pre-wrap">{person.bio}</p>}
-          <div className="flex flex-wrap gap-2">
-            <button className="btn" onClick={() => setMode({ name: 'edit' })}>
+          {canEdit && (
+            <button className="btn self-start" onClick={() => setMode({ name: 'edit' })}>
               Edit
             </button>
-          </div>
+          )}
           {relatives('Parents', 'parent', person.parentIds)}
           {relatives('Partners', 'partner', partners)}
           {relatives('Children', 'child', childrenOf(tree, id))}
-          <div className="flex flex-wrap gap-2">
+          {canEdit && <div className="flex flex-wrap gap-2">
             {person.parentIds.length < 2 && (
               <button className="btn" onClick={() => startAdding('parent')}>
                 + Parent
@@ -101,8 +107,8 @@ export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Pr
             <button className="btn" onClick={() => startAdding('child')}>
               + Child
             </button>
-          </div>
-          <button
+          </div>}
+          {canEdit && <button
             className="mt-2 cursor-pointer self-start text-sm text-red-700 underline"
             onClick={async () => {
               if (!confirm(`Delete ${person.name}? You can get them back from History.`)) return
@@ -110,7 +116,7 @@ export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Pr
             }}
           >
             Delete person
-          </button>
+          </button>}
         </>
       )}
 

@@ -3,7 +3,8 @@ import { api, type RevisionInfo } from '../api'
 
 interface Props {
   current: number
-  onRestore: (id: number) => Promise<boolean>
+  /** Absent in view-only mode. */
+  onRestore?: (id: number) => Promise<boolean>
   onClose: () => void
   onError: (e: unknown) => void
 }
@@ -31,9 +32,8 @@ export function History({ current, onRestore, onClose, onError }: Props) {
             <div className="text-xs text-stone-500">
               {r.editor} · {new Date(r.createdAt).toLocaleString()}
             </div>
-            {r.id === current ? (
-              <span className="text-xs text-emerald-700">Current version</span>
-            ) : (
+            {r.id === current && <span className="text-xs text-emerald-700">Current version</span>}
+            {r.id !== current && onRestore && (
               <button
                 className="btn mt-1"
                 onClick={() => {

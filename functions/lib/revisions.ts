@@ -1,3 +1,4 @@
+import { parseEditor } from '../../src/model/editor'
 import { parseTree } from '../../src/model/validate'
 import { emptyTree, LIMITS, type Tree } from '../../src/model/types'
 import { error, json, type Env } from './env'
@@ -18,9 +19,11 @@ export async function latestTree(env: Env): Promise<{ revision: number; tree: Tr
 /** Validates, then appends a revision only if `baseRevision` is still the newest. */
 export async function saveRevision(
   env: Env,
-  input: { tree: unknown; baseRevision: unknown; editor: unknown; note: unknown },
+  input: { tree: unknown; baseRevision: unknown; editor: unknown; email: unknown; note: unknown },
 ): Promise<Response> {
   if (!Number.isInteger(input.baseRevision)) return error(400, 'Missing base revision.')
+  const editor = parseEditor(input.editor, input.email)
+  if (!editor) return error(400, 'Add your name and email to edit. Refresh the page if you are not asked.')
   let tree: Tree
   try {
     tree = parseTree(input.tree)
@@ -35,21 +38,22 @@ export async function saveRevision(
     (typeof value === 'string' && value.trim().slice(0, 80)) || fallback
 
   const result = await env.DB.prepare(
-    `INSERT INTO revisions (tree_id, data, editor, note, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5
+    `INSERT INTO revisions (tree_id, data, editor, note, created_at, editor_email)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?7
      WHERE COALESCE((SELECT MAX(id) FROM revisions WHERE tree_id = ?1), 0) = ?6`,
   )
     .bind(
       TREE_ID,
       data,
-      label(input.editor, 'Someone'),
+      editor.name,
       label(input.note, 'Edit'),
       new Date().toISOString(),
       input.baseRevision,
+      editor.email,
     )
     .run()
   if (result.meta.changes === 0) {
-    return error(409, 'Someone else saved first. Your change was not applied.')
+    return error(409, 'Someone else saved first, so your change was not saved. The tree is now up to date: please try again.')
   }
 
   // Drop the oldest versions once there are too many, or they take too much space.

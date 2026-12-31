@@ -2,7 +2,7 @@
 
 A private, password-protected, text-only family tree. React, Vite, Tailwind, [family-chart](https://github.com/donatso/family-chart), Cloudflare Pages + D1. Runs on free plans.
 
-Anyone with the family password can view and edit. Every save is kept as a version that can be restored from **History**.
+Anyone with the family password can view. To edit, the app asks for a name and email, which are recorded with each change (not verified). Every save is kept as a version that can be restored from **History**.
 
 ## Local development
 
@@ -24,7 +24,7 @@ For live reload, keep `npx wrangler pages dev` running and start `npm run dev` i
 ```bash
 npx wrangler login
 npx wrangler d1 create family-tree          # copy database_id into wrangler.toml
-npm run db:remote
+npm run db:remote                            # also run before deploying a new migration
 npx wrangler pages project create vchoksi-family-tree --production-branch main
 npx wrangler pages secret put FAMILY_PASSWORD
 npm run deploy

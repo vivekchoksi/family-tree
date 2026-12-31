@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Saved } from './api'
 import { Footer } from './components/Footer'
+import { EditorCard } from './components/EditorCard'
 import { History } from './components/History'
 import { Login } from './components/Login'
 import { PersonForm } from './components/PersonForm'
 import { PersonPanel } from './components/PersonPanel'
 import { SearchBar } from './components/SearchBar'
+import { Tips } from './components/Tips'
 import { TreeChart } from './components/TreeChart'
-import { readEditorName } from './editorName'
 import { branchOf } from './model/branch'
 import { addPerson } from './model/mutations'
 import { overviewRoot } from './model/overview'
 import { hasPerson } from './model/relations'
 import type { Tree } from './model/types'
+import { readEditor, readTipsSeen, readViewOnly, saveEditor, saveTipsSeen, saveViewOnly } from './preferences'
 
 
 /** Only random IDs go in the address, never names. */
@@ -28,6 +30,11 @@ export function App() {
   const [panel, setPanel] = useState<'history' | 'new' | null>(null)
   // Bumped by Reset view so the chart redraws with its original zoom.
   const [resets, setResets] = useState(0)
+
+  // Null means view only.
+  const [editor, setEditor] = useState(readEditor)
+  const [askEditor, setAskEditor] = useState(() => !readEditor() && !readViewOnly())
+  const [tips, setTips] = useState(() => !readTipsSeen())
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) setLocked(true)
@@ -84,8 +91,10 @@ export function App() {
   if (!saved || !shown) return <p className="p-6">{message || 'Loading…'}</p>
 
   const { tree, revision } = saved
-  const editor = readEditorName()
-  const save = (next: Tree, note: string) => commit(api.save(next, revision, editor, note))
+  const save = async (next: Tree, note: string) => {
+    if (!editor) return false
+    return commit(api.save(next, revision, editor, note))
+  }
   const ids = Object.keys(tree.people)
   const selected = selectedId && hasPerson(tree, selectedId) ? selectedId : null
 
@@ -120,20 +129,28 @@ export function App() {
         <button className="btn" onClick={resetView}>
           Reset view
         </button>
-        <button
-          className="btn"
-          onClick={() => {
-            setPanel('new')
-            setSelectedId(null)
-          }}
-        >
-          + Person
-        </button>
+        {editor && (
+          <button
+            className="btn"
+            onClick={() => {
+              setPanel('new')
+              setSelectedId(null)
+            }}
+          >
+            + Person
+          </button>
+        )}
         <button className="btn" onClick={() => setPanel('history')}>
           History
         </button>
         <button className="btn" onClick={exportJson} title="Save a copy of the whole tree to your computer">
           Download JSON
+        </button>
+        <button className="btn" aria-label="Tips" title="Tips" onClick={() => setTips(true)}>
+          ?
+        </button>
+        <button className={editor ? 'btn ml-auto' : 'btn-primary ml-auto'} onClick={() => setAskEditor(true)}>
+          {editor ? `Editing as ${editor.name}` : 'Start editing'}
         </button>
       </header>
 
@@ -176,6 +193,31 @@ export function App() {
               onSelect={spotlight}
             />
           )}
+          {askEditor ? (
+            <EditorCard
+              onSave={(next) => {
+                saveEditor(next)
+                setEditor(next)
+                setAskEditor(false)
+              }}
+              onViewOnly={() => {
+                // Someone already editing who opens the card can switch to viewing.
+                saveViewOnly()
+                setEditor(null)
+                setPanel(null)
+                setAskEditor(false)
+              }}
+            />
+          ) : (
+            tips && (
+              <Tips
+                onClose={() => {
+                  saveTipsSeen()
+                  setTips(false)
+                }}
+              />
+            )
+          )}
         </div>
 
         {panel === 'history' ? (
@@ -183,9 +225,9 @@ export function App() {
             current={revision}
             onClose={() => setPanel(null)}
             onError={fail}
-            onRestore={(id) => commit(api.restore(id, revision, editor))}
+            onRestore={editor ? (id) => commit(api.restore(id, revision, editor)) : undefined}
           />
-        ) : panel === 'new' ? (
+        ) : panel === 'new' && editor ? (
           <aside className="overflow-y-auto border-stone-300 bg-white p-4 max-md:max-h-[55%] max-md:border-t md:w-80 md:border-l">
             <h2 className="mb-2 text-lg font-semibold">New person</h2>
             <PersonForm
@@ -209,6 +251,7 @@ export function App() {
               key={selected}
               tree={tree}
               id={selected}
+              canEdit={editor !== null}
               onSave={save}
               onSelect={spotlight}
               onClose={() => setSelectedId(null)}

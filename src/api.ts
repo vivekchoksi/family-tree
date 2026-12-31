@@ -1,5 +1,7 @@
 import type { Tree } from './model/types'
 
+import type { Editor } from './model/editor'
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -37,9 +39,9 @@ export interface RevisionInfo {
 export const api = {
   login: (password: string) => call('login', 'POST', { password }),
   load: () => call<Saved>('tree'),
-  save: (tree: Tree, baseRevision: number, editor: string, note: string) =>
-    call<Saved>('tree', 'PUT', { tree, baseRevision, editor, note }),
+  save: (tree: Tree, baseRevision: number, { name, email }: Editor, note: string) =>
+    call<Saved>('tree', 'PUT', { tree, baseRevision, editor: name, email, note }),
   revisions: () => call<{ revisions: RevisionInfo[] }>('revisions'),
-  restore: (id: number, baseRevision: number, editor: string) =>
-    call<Saved>(`revisions/${id}/restore`, 'POST', { baseRevision, editor }),
+  restore: (id: number, baseRevision: number, { name, email }: Editor) =>
+    call<Saved>(`revisions/${id}/restore`, 'POST', { baseRevision, editor: name, email }),
 }

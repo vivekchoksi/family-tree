@@ -72,7 +72,7 @@ export function PersonForm({ initial, submitLabel, onSubmit, onCancel }: Props) 
         {yearInput('Death year', deathYear, setDeathYear)}
       </div>
       <label className="text-sm">
-        City or place
+        {deathYear ? 'Last lived in' : 'Current city'}
         <input className="field mt-1" maxLength={LIMITS.place} value={place} onChange={(e) => setPlace(e.target.value)} />
       </label>
       <label className="text-sm">

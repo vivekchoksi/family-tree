@@ -1,4 +1,4 @@
-import { createChart } from 'family-chart'
+import { createChart, handlers } from 'family-chart'
 import { useEffect, useRef } from 'react'
 import { escapeHtml, lifespan } from '../format'
 import { toChartData, type ChartDatum } from '../model/toChartData'
@@ -70,5 +70,20 @@ export function TreeChart({ tree, focusId, selectedId, onSelect }: Props) {
     }
   }, [selectedId])
 
-  return <div ref={container} className="f3 tree-chart" />
+  const zoom = (amount: number) =>
+    handlers.manualZoom({ amount, svg: chartRef.current!.svg as SVGElement, transition_time: 200 })
+
+  return (
+    <>
+      <div ref={container} className="f3 tree-chart" />
+      <div className="absolute right-3 bottom-3 z-10 flex flex-col gap-1">
+        <button className="btn h-9 w-9 !px-0 text-lg shadow" aria-label="Zoom in" onClick={() => zoom(1.6)}>
+          +
+        </button>
+        <button className="btn h-9 w-9 !px-0 text-lg shadow" aria-label="Zoom out" onClick={() => zoom(1 / 1.6)}>
+          −
+        </button>
+      </div>
+    </>
+  )
 }

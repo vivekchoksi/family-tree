@@ -29,7 +29,7 @@ export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) =
         className="field"
         type="search"
         aria-label="Search people"
-        placeholder="Search by name or place"
+        placeholder="Search by name or city"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)

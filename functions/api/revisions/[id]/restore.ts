@@ -15,6 +15,7 @@ export const onRequestPost: PagesFunction<Env, 'id'> = async ({ request, env, pa
     tree: JSON.parse(row.data),
     baseRevision: body.baseRevision,
     editor: body.editor,
+    email: body.email,
     note: `Restored version ${id}`,
   })
 }
