@@ -14,19 +14,16 @@ import { overviewRoot } from './model/overview'
 import { hasPerson } from './model/relations'
 import type { Tree } from './model/types'
 
-const BROWSE_DEPTH = 2
 
 /** Only random IDs go in the address, never names. */
-function readUrl() {
-  const params = new URLSearchParams(location.search)
-  return { focus: params.get('p'), branch: params.has('branch') }
-}
+const readUrl = () => new URLSearchParams(location.search).get('p')
 
 export function App() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [locked, setLocked] = useState(false)
   const [message, setMessage] = useState('')
-  const [view, setView] = useState(readUrl)
+  // The spotlighted person, or null for the opening view.
+  const [focus, setFocus] = useState(readUrl)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [panel, setPanel] = useState<'history' | 'new' | null>(null)
   // Bumped by Reset view so the chart redraws with its original zoom.
@@ -48,15 +45,14 @@ export function App() {
 
   useEffect(() => {
     void load()
-    const onBack = () => setView(readUrl())
+    const onBack = () => setFocus(readUrl())
     addEventListener('popstate', onBack)
     return () => removeEventListener('popstate', onBack)
   }, [load])
 
-  const show = (focus: string | null, branch: boolean) => {
-    const query = focus ? `?p=${focus}${branch ? '&branch' : ''}` : location.pathname
-    history.pushState(null, '', query)
-    setView({ focus, branch })
+  const show = (id: string | null) => {
+    history.pushState(null, '', id ? `?p=${id}` : location.pathname)
+    setFocus(id)
   }
 
   const commit = async (request: Promise<Saved>) => {
@@ -72,13 +68,12 @@ export function App() {
     }
   }
 
-  const branchId = saved && view.branch && view.focus && hasPerson(saved.tree, view.focus) ? view.focus : null
+  const focusId = saved && focus && hasPerson(saved.tree, focus) ? focus : null
   // Memoised so the chart only redraws when what it shows changes.
   const shown = useMemo(
-    () => (saved && branchId ? branchOf(saved.tree, branchId) : saved?.tree),
-    [saved, branchId],
+    () => (saved && focusId ? branchOf(saved.tree, focusId) : saved?.tree),
+    [saved, focusId],
   )
-
   const root = useMemo(() => saved && overviewRoot(saved.tree), [saved])
   const overviewCount = useMemo(
     () => (saved && root ? Object.keys(branchOf(saved.tree, root).people).length : 0),
@@ -92,33 +87,20 @@ export function App() {
   const editor = readEditorName()
   const save = (next: Tree, note: string) => commit(api.save(next, revision, editor, note))
   const ids = Object.keys(tree.people)
-  const picked = view.focus && hasPerson(tree, view.focus) ? view.focus : null
-  // With nobody picked, show every generation of the largest family line.
-  const overview = picked === null
-  const focusId = picked ?? root ?? ids[0]
-  const branch = branchId !== null
   const selected = selectedId && hasPerson(tree, selectedId) ? selectedId : null
 
-  /** Jump to someone, leaving branch mode if they are outside it. */
-  const jumpTo = (id: string) => {
+  /** Show one person's family on its own, with their details. */
+  const spotlight = (id: string) => {
     setSelectedId(id)
     setPanel(null)
-    if (!branch) show(id, false)
-    else if (!hasPerson(shown, id)) show(id, true)
-  }
-
-  /** In the opening view a click only shows details; elsewhere it also re-centres. */
-  const clickCard = (id: string) => {
-    if (!overview) return jumpTo(id)
-    setSelectedId(id)
-    setPanel(null)
+    show(id)
   }
 
   const resetView = () => {
     setSelectedId(null)
     setPanel(null)
     setResets((n) => n + 1)
-    show(null, false)
+    show(null)
   }
 
   const exportJson = () => {
@@ -134,7 +116,7 @@ export function App() {
     <div className="flex h-full flex-col bg-stone-50 text-stone-900">
       <header className="flex flex-wrap items-center gap-2 border-b border-stone-300 bg-white p-2">
         <h1 className="mr-2 font-semibold">Family tree</h1>
-        <SearchBar tree={tree} onPick={jumpTo} />
+        <SearchBar tree={tree} onPick={spotlight} />
         <button className="btn" onClick={resetView}>
           Reset view
         </button>
@@ -163,19 +145,19 @@ export function App() {
           </button>
         </div>
       )}
-      {branchId && (
+      {focusId && (
         <div className="flex items-center justify-between bg-emerald-100 px-3 py-2 text-sm">
           <span>
-            Branch of <strong>{tree.people[branchId]!.name}</strong> · {Object.keys(shown.people).length} of{' '}
+            Spotlight on <strong>{tree.people[focusId]!.name}</strong> · {Object.keys(shown.people).length} of{' '}
             {ids.length} people
           </span>
-          <button className="btn" onClick={() => show(branchId, false)}>
-            Leave branch
+          <button className="btn" onClick={resetView}>
+            Back to full tree
           </button>
         </div>
       )}
 
-      {overview && overviewCount > 0 && overviewCount < ids.length && (
+      {!focusId && overviewCount > 0 && overviewCount < ids.length && (
         <p className="px-3 py-1 text-xs text-stone-500">
           Showing {overviewCount} of {ids.length} people. Search to find the others.
         </p>
@@ -183,16 +165,15 @@ export function App() {
 
       <main className="flex min-h-0 flex-1 max-md:flex-col">
         <div className="relative min-h-0 min-w-0 flex-1">
-          {focusId === undefined ? (
+          {ids.length === 0 ? (
             <p className="p-6 text-stone-600">The tree is empty. Use “+ Person” to add the first one.</p>
           ) : (
             <TreeChart
               key={resets}
               tree={shown}
-              focusId={focusId}
+              focusId={focusId ?? root ?? ids[0]!}
               selectedId={selected}
-              depth={branch || overview ? undefined : BROWSE_DEPTH}
-              onSelect={clickCard}
+              onSelect={spotlight}
             />
           )}
         </div>
@@ -216,7 +197,7 @@ export function App() {
                 if (ok) {
                   setPanel(null)
                   setSelectedId(id)
-                  show(id, false)
+                  show(id)
                 }
                 return ok
               }}
@@ -229,8 +210,7 @@ export function App() {
               tree={tree}
               id={selected}
               onSave={save}
-              onSelect={jumpTo}
-              onBranch={(id) => show(id, true)}
+              onSelect={spotlight}
               onClose={() => setSelectedId(null)}
               onError={setMessage}
             />

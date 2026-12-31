@@ -10,14 +10,13 @@ interface Props {
   id: string
   onSave: (next: Tree, note: string) => Promise<boolean>
   onSelect: (id: string) => void
-  onBranch: (id: string) => void
   onClose: () => void
   onError: (message: string) => void
 }
 
 type Mode = { name: 'view' } | { name: 'edit' } | { name: 'add'; kind: RelationKind }
 
-export function PersonPanel({ tree, id, onSave, onSelect, onBranch, onClose, onError }: Props) {
+export function PersonPanel({ tree, id, onSave, onSelect, onClose, onError }: Props) {
   const [mode, setMode] = useState<Mode>({ name: 'view' })
   const [existingId, setExistingId] = useState('')
   const [secondParentId, setSecondParentId] = useState('')
@@ -83,9 +82,6 @@ export function PersonPanel({ tree, id, onSave, onSelect, onBranch, onClose, onE
           <p className="text-sm text-stone-600">{[lifespan(person), person.place].filter(Boolean).join(' · ')}</p>
           {person.bio && <p className="text-sm whitespace-pre-wrap">{person.bio}</p>}
           <div className="flex flex-wrap gap-2">
-            <button className="btn" onClick={() => onBranch(id)}>
-              Show branch
-            </button>
             <button className="btn" onClick={() => setMode({ name: 'edit' })}>
               Edit
             </button>

@@ -22,19 +22,17 @@ interface Props {
   tree: Tree
   focusId: string
   selectedId: string | null
-  /** Generations up and down from the focus; undefined shows all of them. */
-  depth: number | undefined
   onSelect: (id: string) => void
 }
 
-export function TreeChart({ tree, focusId, selectedId, depth, onSelect }: Props) {
+export function TreeChart({ tree, focusId, selectedId, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ReturnType<typeof createChart>>(null)
   // Read through a ref so the chart is not rebuilt just because these changed.
   const latest = useRef({ focusId, selectedId, onSelect })
   latest.current = { focusId, selectedId, onSelect }
 
-  // Rebuild only when the data or depth changes.
+  // Rebuild only when the data changes.
   useEffect(() => {
     const element = container.current!
     element.replaceChildren()
@@ -44,10 +42,6 @@ export function TreeChart({ tree, focusId, selectedId, depth, onSelect }: Props)
     chart.setCardXSpacing(230)
     chart.setCardYSpacing(180)
     chart.setTransitionTime(300)
-    if (depth !== undefined) {
-      chart.setAncestryDepth(depth)
-      chart.setProgenyDepth(depth)
-    }
     const cards = chart.setCardHtml()
     cards.setCardDim({ w: 200, h: 120 })
     cards.setCardInnerHtmlCreator((d) => {
@@ -59,7 +53,7 @@ export function TreeChart({ tree, focusId, selectedId, depth, onSelect }: Props)
     chart.updateTree({ initial: true })
     chartRef.current = chart
     return () => element.replaceChildren()
-  }, [tree, depth])
+  }, [tree])
 
   // Re-centre with an animation when only the focus changes.
   useEffect(() => {
