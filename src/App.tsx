@@ -189,7 +189,7 @@ export function App() {
               key={resets}
               tree={shown}
               focusId={focusId ?? root ?? ids[0]!}
-              selectedId={selected}
+              spotlightId={focusId}
               onSelect={spotlight}
             />
           )}

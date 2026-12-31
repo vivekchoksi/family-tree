@@ -4,12 +4,12 @@ import { escapeHtml, lifespan } from '../format'
 import { toChartData, type ChartDatum } from '../model/toChartData'
 import type { Person, Tree } from '../model/types'
 
-const SELECTED = ['ring-4', 'ring-emerald-600']
+const SPOTLIGHT = ['!border-blue-600', 'ring-4', 'ring-blue-600']
 
-function cardHtml(person: Person, selected: boolean): string {
+function cardHtml(person: Person, spotlit: boolean): string {
   const line = (text: string, classes: string) =>
     text ? `<div class="${classes}">${escapeHtml(text)}</div>` : ''
-  return `<div data-person="${person.id}" class="h-[120px] w-[200px] cursor-pointer overflow-hidden rounded-lg border-2 border-stone-400 bg-white p-2 text-left leading-tight text-stone-900 shadow-sm ${selected ? SELECTED.join(' ') : ''}">
+  return `<div data-person="${person.id}" class="h-[120px] w-[200px] cursor-pointer overflow-hidden rounded-lg border-2 border-stone-400 bg-white p-2 text-left leading-tight text-stone-900 shadow-sm ${spotlit ? SPOTLIGHT.join(' ') : ''}">
     ${line(person.name, 'truncate text-sm font-semibold')}
     ${line(lifespan(person), 'text-xs')}
     ${line(person.place ?? '', 'truncate text-xs text-stone-600')}
@@ -21,16 +21,17 @@ interface Props {
   /** Must not be empty. */
   tree: Tree
   focusId: string
-  selectedId: string | null
+  /** The person whose card is highlighted, or null in the opening view. */
+  spotlightId: string | null
   onSelect: (id: string) => void
 }
 
-export function TreeChart({ tree, focusId, selectedId, onSelect }: Props) {
+export function TreeChart({ tree, focusId, spotlightId, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ReturnType<typeof createChart>>(null)
   // Read through a ref so the chart is not rebuilt just because these changed.
-  const latest = useRef({ focusId, selectedId, onSelect })
-  latest.current = { focusId, selectedId, onSelect }
+  const latest = useRef({ focusId, spotlightId, onSelect })
+  latest.current = { focusId, spotlightId, onSelect }
 
   // Rebuild only when the data changes.
   useEffect(() => {
@@ -46,7 +47,7 @@ export function TreeChart({ tree, focusId, selectedId, onSelect }: Props) {
     cards.setCardDim({ w: 200, h: 120 })
     cards.setCardInnerHtmlCreator((d) => {
       const { person } = (d.data as unknown as ChartDatum).data
-      return cardHtml(person, person.id === latest.current.selectedId)
+      return cardHtml(person, person.id === latest.current.spotlightId)
     })
     cards.setOnCardClick((_event: Event, d: { data: { id: string } }) => latest.current.onSelect(d.data.id))
     chart.updateMainId(latest.current.focusId)
@@ -66,9 +67,9 @@ export function TreeChart({ tree, focusId, selectedId, onSelect }: Props) {
   // Move the highlight without redrawing.
   useEffect(() => {
     for (const card of container.current!.querySelectorAll<HTMLElement>('[data-person]')) {
-      for (const name of SELECTED) card.classList.toggle(name, card.dataset.person === selectedId)
+      for (const name of SPOTLIGHT) card.classList.toggle(name, card.dataset.person === spotlightId)
     }
-  }, [selectedId])
+  }, [spotlightId])
 
   const zoom = (amount: number) =>
     handlers.manualZoom({ amount, svg: chartRef.current!.svg as SVGElement, transition_time: 200 })
