@@ -1,44 +1,57 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError, type Saved } from './api'
-import { Footer } from './components/Footer'
 import { EditorCard } from './components/EditorCard'
+import { Footer } from './components/Footer'
+import { Header } from './components/Header'
 import { History } from './components/History'
 import { Login } from './components/Login'
 import { PersonForm } from './components/PersonForm'
-import { PersonPanel } from './components/PersonPanel'
+import { PersonPage } from './components/PersonPage'
 import { SearchBar } from './components/SearchBar'
 import { Tips } from './components/Tips'
-import { TreeChart } from './components/TreeChart'
-import { branchOf } from './model/branch'
+import type { Editor } from './model/editor'
 import { addPerson } from './model/mutations'
-import { overviewRoot } from './model/overview'
 import { hasPerson } from './model/relations'
+import { startPerson } from './model/start'
 import type { Tree } from './model/types'
-import { readEditor, readTipsSeen, readViewOnly, saveEditor, saveTipsSeen, saveViewOnly } from './preferences'
+import { forgetEditor, readEditor, readTipsSeen, saveEditor, saveTipsSeen } from './preferences'
+import { DEFAULT_PERSON } from './site'
 
-
-/** Only random IDs go in the address, never names. */
+/** The person in the address, or null for the default one. Only random IDs go there, never names. */
 const readUrl = () => new URLSearchParams(location.search).get('p')
+
+const toUrl = (id: string | null) => (id ? `?p=${encodeURIComponent(id)}` : location.pathname)
+
+interface Notice {
+  text: string
+  /** How to reverse the change. Only works while `after` is still the newest version. */
+  undo?: { before: number; after: number; place: string | null }
+}
 
 export function App() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [locked, setLocked] = useState(false)
-  const [message, setMessage] = useState('')
-  // The spotlighted person, or null for the opening view.
-  const [focus, setFocus] = useState(readUrl)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [place, setPlace] = useState(readUrl)
   const [panel, setPanel] = useState<'history' | 'new' | null>(null)
-  // Bumped by Reset view so the chart redraws with its original zoom.
-  const [resets, setResets] = useState(0)
-
-  // Null means view only.
-  const [editor, setEditor] = useState(readEditor)
-  const [askEditor, setAskEditor] = useState(() => !readEditor() && !readViewOnly())
+  // Counts moves. Each one opens a fresh page, so Reset view also closes a half-filled form.
+  const [moves, setMoves] = useState(0)
+  // Whether the details on screen have changes that are not saved yet.
+  const unsaved = useRef(false)
   const [tips, setTips] = useState(() => !readTipsSeen())
+  const page = useRef<HTMLDivElement>(null)
+
+  const [editor, setEditor] = useState(readEditor)
+  // Also kept in a ref, so an action that was waiting for a name can use it at once.
+  const editorRef = useRef(editor)
+  // What to do once we know who is editing. Null when we are not asking.
+  const [waiting, setWaiting] = useState<{ action: () => void } | null>(null)
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) setLocked(true)
-    else setMessage((e as Error).message)
+    else setError((e as Error).message)
   }, [])
 
   const load = useCallback(async () => {
@@ -52,64 +65,79 @@ export function App() {
 
   useEffect(() => {
     void load()
-    const onBack = () => setFocus(readUrl())
+    const onBack = () => {
+      setPlace(readUrl())
+      setPanel(null)
+      setMoves((n) => n + 1)
+    }
     addEventListener('popstate', onBack)
     return () => removeEventListener('popstate', onBack)
   }, [load])
 
-  const show = (id: string | null) => {
-    history.pushState(null, '', id ? `?p=${id}` : location.pathname)
-    setFocus(id)
+  useEffect(() => {
+    // In braces because newer browsers return a promise, which React would take for a cleanup function.
+    void page.current?.scrollTo(0, 0)
+  }, [place, panel])
+
+  const tree = saved?.tree
+  const start = useMemo(() => tree && startPerson(tree, DEFAULT_PERSON), [tree])
+  const known = tree && place && hasPerson(tree, place) ? place : null
+
+  if (locked) return <Login onDone={load} />
+  if (!saved || !tree) return <p className="p-6">{error || 'Loading…'}</p>
+
+  /** False if there are unsaved details and the visitor chose to stay. */
+  const mayLeave = () => !unsaved.current || confirm('Leave without saving your changes to this person?')
+
+  const go = (next: string | null) => {
+    if (!mayLeave()) return
+    if (toUrl(next) !== toUrl(place)) history.pushState(null, '', toUrl(next))
+    setPlace(next)
+    setPanel(null)
+    setMoves((n) => n + 1)
   }
 
-  const commit = async (request: Promise<Saved>) => {
+  /** Sends one change to the server and offers to undo it. */
+  const commit = async (send: (editor: Editor) => Promise<Saved>, text: string, canUndo = true) => {
+    const by = editorRef.current
+    if (!by || busy) return false
+    setBusy(true)
     try {
-      setSaved(await request)
-      setMessage('')
+      const next = await send(by)
+      // Revision 0 is the empty tree before anything was saved, so it cannot be restored.
+      const undo = canUndo && saved.revision > 0 ? { before: saved.revision, after: next.revision, place } : undefined
+      setSaved(next)
+      setError('')
+      setNotice({ text, undo })
       return true
     } catch (e) {
       // Someone else saved: show their version so this change can be redone on top of it.
       if (e instanceof ApiError && e.status === 409) await load()
       fail(e)
       return false
+    } finally {
+      setBusy(false)
     }
   }
 
-  const focusId = saved && focus && hasPerson(saved.tree, focus) ? focus : null
-  // Memoised so the chart only redraws when what it shows changes.
-  const shown = useMemo(
-    () => (saved && focusId ? branchOf(saved.tree, focusId) : saved?.tree),
-    [saved, focusId],
-  )
-  const root = useMemo(() => saved && overviewRoot(saved.tree), [saved])
-  const overviewCount = useMemo(
-    () => (saved && root ? Object.keys(branchOf(saved.tree, root).people).length : 0),
-    [saved, root],
-  )
-
-  if (locked) return <Login onDone={load} />
-  if (!saved || !shown) return <p className="p-6">{message || 'Loading…'}</p>
-
-  const { tree, revision } = saved
-  const save = async (next: Tree, note: string) => {
-    if (!editor) return false
-    return commit(api.save(next, revision, editor, note))
-  }
-  const ids = Object.keys(tree.people)
-  const selected = selectedId && hasPerson(tree, selectedId) ? selectedId : null
-
-  /** Show one person's family on its own, with their details. */
-  const spotlight = (id: string) => {
-    setSelectedId(id)
-    setPanel(null)
-    show(id)
+  const change = async (make: () => Tree, note: string) => {
+    let next: Tree
+    try {
+      next = make()
+    } catch (e) {
+      setError((e as Error).message)
+      return false
+    }
+    return commit((by) => api.save(next, saved.revision, by, note), `${note}.`)
   }
 
-  const resetView = () => {
-    setSelectedId(null)
-    setPanel(null)
-    setResets((n) => n + 1)
-    show(null)
+  const withEditor = (action: () => void) => (editorRef.current ? action() : setWaiting({ action }))
+
+  const setWho = (next: Editor | null) => {
+    if (next) saveEditor(next)
+    else forgetEditor()
+    editorRef.current = next
+    setEditor(next)
   }
 
   const exportJson = () => {
@@ -121,146 +149,149 @@ export function App() {
     URL.revokeObjectURL(url)
   }
 
-  return (
-    <div className="flex h-full flex-col bg-stone-50 text-stone-900">
-      <header className="flex flex-wrap items-center gap-2 border-b border-stone-300 bg-white p-2">
-        <h1 className="mr-2 font-semibold">Family tree</h1>
-        <SearchBar tree={tree} onPick={spotlight} />
-        <button className="btn" onClick={resetView}>
-          Reset view
-        </button>
-        {editor && (
-          <button
-            className="btn"
-            onClick={() => {
-              setPanel('new')
-              setSelectedId(null)
+  const addFirst = () => withEditor(() => setPanel('new'))
+  const menu = [
+    { label: 'History of changes', action: () => mayLeave() && setPanel('history') },
+    { label: 'Download a copy', action: exportJson },
+    ...(editor
+      ? [
+          { label: `Editing as ${editor.name}. Change`, action: () => setWaiting({ action: () => {} }) },
+          { label: 'Forget my name on this device', action: () => setWho(null) },
+        ]
+      : []),
+  ]
+
+  const undo = notice?.undo?.after === saved.revision ? notice.undo : undefined
+  const personId = known ?? start
+
+  const content = () => {
+    if (panel === 'history') {
+      return (
+        <History
+          current={saved.revision}
+          onError={fail}
+          onRestore={(id) =>
+            withEditor(() => void commit((by) => api.restore(id, saved.revision, by), 'Went back to an earlier version.'))
+          }
+        />
+      )
+    }
+    if (panel === 'new') {
+      return (
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="mb-4 text-xl font-bold">Add someone</h2>
+          <PersonForm
+            submitLabel="Add"
+            onCancel={() => setPanel(null)}
+            onSubmit={async (details) => {
+              const id = crypto.randomUUID()
+              const ok = await change(() => addPerson(tree, details, id), `Added ${details.name}`)
+              if (ok) go(id)
+              return ok
             }}
-          >
-            + Person
+          />
+        </div>
+      )
+    }
+    if (!personId) {
+      return (
+        <div className="text-center">
+          <p className="mb-4">The tree is empty.</p>
+          <button className="btn-primary" onClick={addFirst}>
+            Add the first person
           </button>
-        )}
-        <button className="btn" onClick={() => setPanel('history')}>
-          History
-        </button>
-        <button className="btn" onClick={exportJson} title="Save a copy of the whole tree to your computer">
-          Download JSON
-        </button>
-        <button className="btn" aria-label="Tips" title="Tips" onClick={() => setTips(true)}>
-          ?
-        </button>
-        <button className={editor ? 'btn ml-auto' : 'btn-primary ml-auto'} onClick={() => setAskEditor(true)}>
-          {editor ? `Editing as ${editor.name}` : 'Start editing'}
-        </button>
+        </div>
+      )
+    }
+    return (
+      <PersonPage
+        key={`${personId} ${moves}`}
+        tree={tree}
+        id={personId}
+        centerId={start ?? personId}
+        takeFocus={moves > 0}
+        onChange={change}
+        onEdit={withEditor}
+        onSelect={go}
+        onUnsaved={(next) => {
+          unsaved.current = next
+        }}
+      />
+    )
+  }
+
+  return (
+    <div ref={page} className="flex h-full flex-col overflow-y-auto bg-white text-neutral-900">
+      <header className="relative z-20 shrink-0 border-b border-neutral-700 p-3">
+        <Header menu={menu} onTips={() => setTips(true)}>
+          <SearchBar tree={tree} onPick={go} />
+          <button className="btn shrink-0 whitespace-nowrap max-md:px-2.5" onClick={() => go(null)}>
+            Reset view
+          </button>
+        </Header>
       </header>
 
-      {message && (
-        <div role="alert" className="flex justify-between bg-amber-100 px-3 py-2 text-sm">
-          {message}
-          <button className="cursor-pointer underline" onClick={() => setMessage('')}>
-            Dismiss
-          </button>
-        </div>
-      )}
-      {focusId && (
-        <div className="flex items-center justify-between bg-emerald-100 px-3 py-2 text-sm">
-          <span>
-            Spotlight on <strong>{tree.people[focusId]!.name}</strong> · {Object.keys(shown.people).length} of{' '}
-            {ids.length} people
-          </span>
-          <button className="btn" onClick={resetView}>
-            Back to full tree
-          </button>
-        </div>
-      )}
-
-      {!focusId && overviewCount > 0 && overviewCount < ids.length && (
-        <p className="px-3 py-1 text-xs text-stone-500">
-          Showing {overviewCount} of {ids.length} people. Search to find the others.
-        </p>
-      )}
-
-      <main className="flex min-h-0 flex-1 max-md:flex-col">
-        <div className="relative min-h-0 min-w-0 flex-1">
-          {ids.length === 0 ? (
-            <p className="p-6 text-stone-600">The tree is empty. Use “+ Person” to add the first one.</p>
-          ) : (
-            <TreeChart
-              key={resets}
-              tree={shown}
-              focusId={focusId ?? root ?? ids[0]!}
-              spotlightId={focusId}
-              onSelect={spotlight}
-            />
-          )}
-          {askEditor ? (
-            <EditorCard
-              onSave={(next) => {
-                saveEditor(next)
-                setEditor(next)
-                setAskEditor(false)
-              }}
-              onViewOnly={() => {
-                // Someone already editing who opens the card can switch to viewing.
-                saveViewOnly()
-                setEditor(null)
-                setPanel(null)
-                setAskEditor(false)
-              }}
-            />
-          ) : (
-            tips && (
-              <Tips
-                onClose={() => {
-                  saveTipsSeen()
-                  setTips(false)
-                }}
-              />
-            )
-          )}
-        </div>
-
-        {panel === 'history' ? (
-          <History
-            current={revision}
-            onClose={() => setPanel(null)}
-            onError={fail}
-            onRestore={editor ? (id) => commit(api.restore(id, revision, editor)) : undefined}
-          />
-        ) : panel === 'new' && editor ? (
-          <aside className="overflow-y-auto border-stone-300 bg-white p-4 max-md:max-h-[55%] max-md:border-t md:w-80 md:border-l">
-            <h2 className="mb-2 text-lg font-semibold">New person</h2>
-            <PersonForm
-              submitLabel="Add"
-              onCancel={() => setPanel(null)}
-              onSubmit={async (details) => {
-                const id = crypto.randomUUID()
-                const ok = await save(addPerson(tree, details, id), `Added ${details.name}`)
-                if (ok) {
-                  setPanel(null)
-                  setSelectedId(id)
-                  show(id)
-                }
-                return ok
-              }}
-            />
-          </aside>
-        ) : (
-          selected && (
-            <PersonPanel
-              key={selected}
-              tree={tree}
-              id={selected}
-              canEdit={editor !== null}
-              onSave={save}
-              onSelect={spotlight}
-              onClose={() => setSelectedId(null)}
-              onError={setMessage}
-            />
-          )
+      <div className="sticky top-0 z-10 shrink-0">
+      <div role="alert">
+        {error && (
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-700 bg-red-100 px-4 py-2">
+            {error}
+            <button className="btn" onClick={() => setError('')}>
+              OK
+            </button>
+          </div>
         )}
+      </div>
+      <div role="status">
+        {notice && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-700 bg-[#d6e8fa] px-4 py-2">
+            <span className="min-w-0 break-words">{notice.text}</span>
+            <span className="flex gap-3">
+              {undo && (
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    const ok = await commit((by) => api.restore(undo.before, saved.revision, by), 'Undone.', false)
+                    if (ok) go(undo.place)
+                  }}
+                >
+                  Undo
+                </button>
+              )}
+              <button className="btn" onClick={() => setNotice(null)}>
+                OK
+              </button>
+            </span>
+          </div>
+        )}
+      </div>
+
+      </div>
+
+      <main className="flex w-full flex-auto shrink-0 flex-col p-4">
+        {content()}
       </main>
       <Footer />
+
+      {tips && (
+        <Tips
+          onClose={() => {
+            saveTipsSeen()
+            setTips(false)
+          }}
+        />
+      )}
+      {waiting && (
+        <EditorCard
+          onClose={() => setWaiting(null)}
+          onSave={(next) => {
+            setWho(next)
+            setWaiting(null)
+            waiting.action()
+          }}
+        />
+      )}
     </div>
   )
 }

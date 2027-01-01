@@ -1,32 +1,47 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: Verdana, Geneva, 'DejaVu Sans', sans-serif;
+}
+
 html,
 body,
 #root {
   height: 100%;
 }
 
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+.field:focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
 @layer components {
   .btn {
-    @apply cursor-pointer rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm hover:bg-stone-100 disabled:cursor-default disabled:opacity-50;
+    @apply min-h-12 cursor-pointer rounded-lg border border-neutral-700 bg-neutral-200 px-4 py-2 hover:bg-neutral-300 disabled:cursor-default disabled:opacity-50;
   }
   .btn-primary {
-    @apply cursor-pointer rounded-md bg-emerald-700 px-3 py-1.5 text-sm text-white hover:bg-emerald-800 disabled:opacity-50;
+    @apply min-h-12 cursor-pointer rounded-lg border border-neutral-700 bg-neutral-700 px-4 py-2 text-white hover:bg-black disabled:opacity-50;
   }
   .field {
-    @apply w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm;
+    @apply min-h-12 w-full rounded-lg border border-neutral-500 bg-white px-3 py-2;
+  }
+  .menu-item {
+    @apply min-h-12 w-full cursor-pointer px-4 py-2 text-left hover:bg-neutral-200;
   }
 }
 
 /* family-chart defaults to a dark theme */
 .f3.tree-chart {
   --background-color: transparent;
-  --text-color: #1c1917;
+  --text-color: #171717;
   height: 100%;
   width: 100%;
   background: transparent;
   color: var(--text-color);
 }
 .f3.tree-chart .link {
-  stroke: #a8a29e;
+  stroke: #404040;
 }

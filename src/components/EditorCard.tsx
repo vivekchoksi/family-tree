@@ -1,63 +1,79 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EDITOR_LIMITS, parseEditor, type Editor } from '../model/editor'
 import { readEditor, readName } from '../preferences'
 
 interface Props {
   onSave: (editor: Editor) => void
-  onViewOnly: () => void
+  onClose: () => void
 }
 
-export function EditorCard({ onSave, onViewOnly }: Props) {
+/** Asked once per device, the first time someone changes something. */
+export function EditorCard({ onSave, onClose }: Props) {
   const [name, setName] = useState(readName)
   const [email, setEmail] = useState(() => readEditor()?.email ?? '')
   const [message, setMessage] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    return () => element.close()
+  }, [])
 
   return (
-    <form
-      noValidate
+    <dialog
+      ref={dialog}
       aria-labelledby="editor-title"
-      className="absolute top-3 left-1/2 z-10 flex w-[calc(100%-1.5rem)] max-w-xs -translate-x-1/2 flex-col gap-2 rounded-lg border border-stone-300 bg-white p-4 shadow-xl"
-      onSubmit={(event) => {
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-[10px] border border-neutral-700 bg-white p-5 text-neutral-900 backdrop:bg-black/40"
+      onCancel={(event) => {
         event.preventDefault()
-        const editor = parseEditor(name, email)
-        if (editor) onSave(editor)
-        else setMessage('Enter your name and a valid email.')
+        onClose()
       }}
     >
-      <h2 id="editor-title" className="font-semibold">
-        Who’s editing?
-      </h2>
-      <p className="text-xs text-stone-500">Your name and email are only used to track changes.</p>
-      <label className="text-sm">
-        Name
-        <input
-          className="field mt-1"
-          autoComplete="name"
-          maxLength={EDITOR_LIMITS.name}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <label className="text-sm">
-        Email
-        <input
-          className="field mt-1"
-          type="email"
-          autoComplete="email"
-          maxLength={EDITOR_LIMITS.email}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {message && (
-        <p role="alert" className="text-sm text-red-700">
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const editor = parseEditor(name, email)
+          if (editor) onSave(editor)
+          else setMessage('Enter your name and a valid email.')
+        }}
+      >
+        <h2 id="editor-title" className="text-xl font-bold">
+          Before you make a change
+        </h2>
+        <p>Your name and email let the family see who changed what. This device will remember them.</p>
+        <label>
+          Your name
+          <input
+            className="field mt-1"
+            autoComplete="name"
+            maxLength={EDITOR_LIMITS.name}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          Your email
+          <input
+            className="field mt-1"
+            type="email"
+            autoComplete="email"
+            maxLength={EDITOR_LIMITS.email}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <p role="alert" className="text-red-800">
           {message}
         </p>
-      )}
-      <button className="btn-primary">Start editing</button>
-      <button type="button" className="cursor-pointer text-sm text-stone-600 underline" onClick={onViewOnly}>
-        View only
-      </button>
-    </form>
+        <div className="flex flex-wrap gap-3">
+          <button className="btn-primary">Continue</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
   )
 }

@@ -48,3 +48,17 @@ export const ancestorsOf = (tree: Tree, id: string) =>
   walk(id, (x) => tree.people[x]?.parentIds ?? [])
 
 export const descendantsOf = (tree: Tree, id: string) => walk(id, (x) => childrenOf(tree, x))
+
+/**
+ * True for someone who joined the family through a partner: they have no recorded
+ * parents, but a partner does. The tree follows the families of `centerId` and their
+ * partners, so those people and their ancestors never count.
+ */
+export function marriedIn(tree: Tree, id: string, centerId: string): boolean {
+  const followed = [centerId, ...partnersOf(tree, centerId)]
+  return (
+    !tree.people[id]?.parentIds.length &&
+    partnersOf(tree, id).some((x) => tree.people[x]!.parentIds.length > 0) &&
+    !followed.some((x) => x === id || ancestorsOf(tree, x).has(id))
+  )
+}

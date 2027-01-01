@@ -1,14 +1,24 @@
+import { firstName } from '../format'
+import { DEFAULT_PERSON, REPO } from '../site'
+
 export function Tips({ onClose }: { onClose: () => void }) {
   return (
     <section
-      aria-label="Tips"
-      className="absolute bottom-3 left-3 z-10 w-[calc(100%-5rem)] max-w-xs rounded-lg border border-stone-300 bg-white p-4 shadow-xl"
+      aria-label="How to use this"
+      className="fixed bottom-3 left-3 z-30 w-[calc(100%-1.5rem)] max-w-sm rounded-[10px] border border-neutral-700 bg-white p-4"
     >
-      <h2 className="font-semibold">Three quick tips</h2>
-      <ol className="mt-1 list-decimal pl-5 text-sm text-stone-700">
+      <h2 className="text-lg font-bold">How to use this</h2>
+      <ol className="mt-1 list-decimal pl-5">
         <li>Search by name or city to find anyone.</li>
-        <li>Tap a card to see that person’s family and details.</li>
-        <li>Drag to move around. “Reset view” takes you back to the main tree.</li>
+        <li>Tap a person to see their family and details.</li>
+        <li>Drag and scroll to move around. Click “Reset view” to go back to {firstName(DEFAULT_PERSON)}’s family.</li>
+        <li>
+          Feel free to make edits. If you want a new family tree for your family,{' '}
+          <a className="text-blue-800 underline" href={REPO} target="_blank" rel="noreferrer">
+            clone this project on GitHub
+          </a>
+          .
+        </li>
       </ol>
       <button className="btn-primary mt-3" onClick={onClose}>
         Got it

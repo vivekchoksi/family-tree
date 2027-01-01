@@ -63,6 +63,21 @@ export function link(
   return secondParentId ? addParent(next, otherId, secondParentId) : next
 }
 
+/**
+ * Make `otherId` a sibling of `id`. Siblings are people who share a parent, so when
+ * neither has one recorded, an "Unknown parent" joins them until someone fills it in.
+ */
+export function addSibling(tree: Tree, id: string, otherId: string): Tree {
+  const person = mustGet(tree, id)
+  const other = mustGet(tree, otherId)
+  if (id === otherId) throw new Error('A person cannot be their own sibling.')
+  if (person.parentIds.length) return person.parentIds.reduce((t, x) => addParent(t, otherId, x), tree)
+  if (other.parentIds.length) return other.parentIds.reduce((t, x) => addParent(t, id, x), tree)
+  const unknown = crypto.randomUUID()
+  const next = addPerson(tree, { name: 'Unknown parent', gender: 'unspecified' }, unknown)
+  return addParent(addParent(next, id, unknown), otherId, unknown)
+}
+
 export function unlink(tree: Tree, anchorId: string, kind: RelationKind, otherId: string): Tree {
   if (kind === 'partner') {
     const shared = Object.values(tree.people).some(

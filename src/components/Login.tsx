@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { SITE_TITLE } from '../site'
 import { Footer } from './Footer'
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -8,9 +9,9 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-white text-neutral-900">
     <form
-      className="mx-auto mt-24 flex w-full max-w-xs flex-1 flex-col gap-3 px-4"
+      className="mx-auto mt-16 flex w-full max-w-sm flex-1 flex-col gap-3 px-4"
       onSubmit={async (event) => {
         event.preventDefault()
         setBusy(true)
@@ -23,8 +24,8 @@ export function Login({ onDone }: { onDone: () => void }) {
         }
       }}
     >
-      <h1 className="text-xl font-semibold">Family tree</h1>
-      <label className="text-sm">
+      <h1 className="text-xl font-bold">{SITE_TITLE}</h1>
+      <label>
         Family password
         <input
           className="field mt-1"
@@ -37,9 +38,9 @@ export function Login({ onDone }: { onDone: () => void }) {
         />
       </label>
       <button className="btn-primary" disabled={busy}>
-        Unlock
+        Open
       </button>
-      <p role="alert" className="text-sm text-red-700">
+      <p role="alert" className="text-red-800">
         {message}
       </p>
     </form>

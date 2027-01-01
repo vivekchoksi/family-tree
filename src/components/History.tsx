@@ -3,13 +3,11 @@ import { api, type RevisionInfo } from '../api'
 
 interface Props {
   current: number
-  /** Absent in view-only mode. */
-  onRestore?: (id: number) => Promise<boolean>
-  onClose: () => void
+  onRestore: (id: number) => void
   onError: (e: unknown) => void
 }
 
-export function History({ current, onRestore, onClose, onError }: Props) {
+export function History({ current, onRestore, onError }: Props) {
   const [revisions, setRevisions] = useState<RevisionInfo[] | null>(null)
 
   useEffect(() => {
@@ -17,35 +15,31 @@ export function History({ current, onRestore, onClose, onError }: Props) {
   }, [current])
 
   return (
-    <aside className="flex flex-col gap-3 overflow-y-auto border-stone-300 bg-white p-4 max-md:max-h-[55%] max-md:border-t md:w-80 md:border-l">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">History</h2>
-        <button className="btn" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {!revisions && <p className="text-sm">Loading…</p>}
-      <ul className="flex flex-col gap-2">
+    <div className="mx-auto w-full max-w-xl">
+      <h2 className="mb-4 text-xl font-bold">History of changes</h2>
+      {!revisions && <p>Loading…</p>}
+      <ul className="flex flex-col gap-3">
         {revisions?.map((r) => (
-          <li key={r.id} className="rounded-md border border-stone-200 p-2 text-sm">
+          <li key={r.id} className="rounded-[10px] border border-neutral-700 bg-white p-4">
             <div>{r.note}</div>
-            <div className="text-xs text-stone-500">
-              {r.editor} · {new Date(r.createdAt).toLocaleString()}
+            <div className="text-[0.9rem] text-neutral-700">
+              {r.editor}, {new Date(r.createdAt).toLocaleString()}
             </div>
-            {r.id === current && <span className="text-xs text-emerald-700">Current version</span>}
-            {r.id !== current && onRestore && (
+            {r.id === current ? (
+              <span className="text-[0.9rem] font-bold">Current version</span>
+            ) : (
               <button
-                className="btn mt-1"
+                className="btn mt-2"
                 onClick={() => {
-                  if (confirm('Restore this version? Later changes stay in History.')) void onRestore(r.id)
+                  if (confirm('Go back to this version? Later changes stay in History.')) onRestore(r.id)
                 }}
               >
-                Restore
+                Go back to this version
               </button>
             )}
           </li>
         ))}
       </ul>
-    </aside>
+    </div>
   )
 }

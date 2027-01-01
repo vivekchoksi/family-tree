@@ -1,9 +1,9 @@
 import { calculateTree } from 'family-chart'
 import { describe, expect, it } from 'vitest'
 import { branchOf } from './branch'
-import { addPerson, link, removePerson, unlink } from './mutations'
+import { addPerson, addSibling, link, removePerson, unlink } from './mutations'
 import { overviewRoot } from './overview'
-import { partnersOf } from './relations'
+import { marriedIn, partnersOf, siblingsOf } from './relations'
 import { toChartData } from './toChartData'
 import { emptyTree, type Gender, type Tree } from './types'
 import { parseTree } from './validate'
@@ -31,9 +31,27 @@ describe('relationships', () => {
   it('treats co-parents as partners', () => {
     expect(partnersOf(sample(), 'amy').sort()).toEqual(['bea', 'ex'])
   })
+  it('knows who married in, but never counts the families the tree follows', () => {
+    expect(marriedIn(sample(), 'bea', 'cousin')).toBe(true)
+    expect(marriedIn(sample(), 'bea', 'cal')).toBe(false) // cal's own parent
+    expect(marriedIn(sample(), 'lee', 'sib')).toBe(true)
+    expect(marriedIn(sample(), 'lee', 'cal')).toBe(false) // cal's partner
+    expect(marriedIn(sample(), 'bea', 'lee')).toBe(false) // parent of lee's partner
+    expect(marriedIn(sample(), 'gran', 'sib')).toBe(false)
+    expect(marriedIn(sample(), 'cal', 'sib')).toBe(false)
+  })
   it('refuses a third parent and ancestor loops', () => {
     expect(() => link(sample(), 'cal', 'parent', 'gran')).toThrow(/two parents/)
     expect(() => link(sample(), 'gran', 'parent', 'kid')).toThrow(/own ancestor/)
+  })
+  it('adds siblings, with an unknown parent only when neither has one', () => {
+    const start = addPerson(sample(), { name: 'new', gender: 'unspecified' }, 'new')
+    const known = addSibling(start, 'cal', 'new')
+    expect(known.people.new!.parentIds).toEqual(['amy', 'bea'])
+    const unknown = addSibling(start, 'gran', 'new')
+    expect(siblingsOf(unknown, 'gran')).toEqual(['new'])
+    expect(unknown.people[unknown.people.gran!.parentIds[0]!]!.name).toBe('Unknown parent')
+    expect(() => parseTree(unknown)).not.toThrow()
   })
   it('removes a person and every link to them', () => {
     const t = removePerson(sample(), 'bea')

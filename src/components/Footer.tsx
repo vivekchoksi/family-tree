@@ -1,8 +1,8 @@
-const CONTACT = 'viv.choksi@gmail.com'
+import { CONTACT } from '../site'
 
 export function Footer() {
   return (
-    <footer className="border-t border-stone-200 p-2 text-center text-xs text-stone-500">
+    <footer className="p-4 text-center text-[0.9rem] text-neutral-700">
       Made by Vivek Choksi. Requests:{' '}
       <a className="underline" href={`mailto:${CONTACT}`}>
         {CONTACT}

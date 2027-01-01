@@ -4,36 +4,36 @@ import { escapeHtml, lifespan } from '../format'
 import { toChartData, type ChartDatum } from '../model/toChartData'
 import type { Person, Tree } from '../model/types'
 
-const SPOTLIGHT = ['!border-blue-600', 'ring-4', 'ring-blue-600']
+const CARD = { w: 200, h: 92 }
+/** The smallest the tree is drawn around one person, so names stay readable. */
+const READABLE = 0.85
+const SPOTLIGHT = ['!border-4', '!border-blue-600', '!bg-[#d6e8fa]']
 
 function cardHtml(person: Person, spotlit: boolean): string {
   const line = (text: string, classes: string) =>
     text ? `<div class="${classes}">${escapeHtml(text)}</div>` : ''
-  return `<div data-person="${person.id}" class="h-[120px] w-[200px] cursor-pointer overflow-hidden rounded-lg border-2 border-stone-400 bg-white p-2 text-left leading-tight text-stone-900 shadow-sm ${spotlit ? SPOTLIGHT.join(' ') : ''}">
-    ${line(person.name, 'truncate text-sm font-semibold')}
-    ${line(lifespan(person), 'text-xs')}
-    ${line(person.place ?? '', 'truncate text-xs text-stone-600')}
-    ${line(person.bio ?? '', 'mt-1 line-clamp-2 text-xs text-stone-600')}
+  return `<div data-person="${person.id}" role="button" tabindex="0" class="flex cursor-pointer flex-col justify-center overflow-hidden rounded-[10px] border border-neutral-700 bg-white px-[8px] text-center leading-tight text-neutral-900 ${spotlit ? SPOTLIGHT.join(' ') : ''}" style="width: ${CARD.w}px; height: ${CARD.h}px">
+    ${line(person.name, 'line-clamp-2 text-[16px] font-bold')}
+    ${line(lifespan(person), 'text-[14px]')}
+    ${line(person.place ?? '', 'truncate text-[14px] text-neutral-700')}
   </div>`
 }
 
 interface Props {
   /** Must not be empty. */
   tree: Tree
-  focusId: string
-  /** The person whose card is highlighted, or null in the opening view. */
-  spotlightId: string | null
+  /** The person to highlight and draw the tree around. */
+  personId: string
   onSelect: (id: string) => void
 }
 
-export function TreeChart({ tree, focusId, spotlightId, onSelect }: Props) {
+export function TreeChart({ tree, personId, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ReturnType<typeof createChart>>(null)
-  // Read through a ref so the chart is not rebuilt just because these changed.
-  const latest = useRef({ focusId, spotlightId, onSelect })
-  latest.current = { focusId, spotlightId, onSelect }
+  // Read through a ref so the tree is not redrawn just because the handler changed.
+  const select = useRef(onSelect)
+  select.current = onSelect
 
-  // Rebuild only when the data changes.
   useEffect(() => {
     const element = container.current!
     element.replaceChildren()
@@ -41,48 +41,54 @@ export function TreeChart({ tree, focusId, spotlightId, onSelect }: Props) {
     chart.setSingleParentEmptyCard(false)
     chart.setShowSiblingsOfMain(true)
     chart.setCardXSpacing(230)
-    chart.setCardYSpacing(180)
+    chart.setCardYSpacing(145)
     // Short, because the library also staggers each generation by 40% of this on a redraw.
     chart.setTransitionTime(120)
     const cards = chart.setCardHtml()
-    cards.setCardDim({ w: 200, h: 120 })
+    cards.setCardDim(CARD)
     cards.setCardInnerHtmlCreator((d) => {
       const { person } = (d.data as unknown as ChartDatum).data
-      return cardHtml(person, person.id === latest.current.spotlightId)
+      return cardHtml(person, person.id === personId)
     })
-    cards.setOnCardClick((_event: Event, d: { data: { id: string } }) => latest.current.onSelect(d.data.id))
-    chart.updateMainId(latest.current.focusId)
+    cards.setOnCardClick((_event: Event, d: { data: { id: string } }) => select.current(d.data.id))
+    chart.updateMainId(personId)
     chart.updateTree({ initial: true })
+    // A large family does not fit at a readable size, so start close up on the person instead.
+    const { dim, data } = chart.store.getTree()!
+    const view = element.getBoundingClientRect()
+    if (Math.min(view.width / dim.width, view.height / dim.height) < READABLE) {
+      handlers.cardToMiddle({
+        datum: data.find((d) => d.data.id === personId)!,
+        svg: chart.svg as SVGElement,
+        svg_dim: view,
+        scale: READABLE,
+        transition_time: 0,
+      })
+    }
     chartRef.current = chart
     return () => element.replaceChildren()
-  }, [tree])
-
-  // Re-centre with an animation when only the focus changes.
-  useEffect(() => {
-    const chart = chartRef.current!
-    if (chart.getMainDatum().id === focusId) return
-    chart.updateMainId(focusId)
-    chart.updateTree({})
-  }, [focusId])
-
-  // Move the highlight without redrawing.
-  useEffect(() => {
-    for (const card of container.current!.querySelectorAll<HTMLElement>('[data-person]')) {
-      for (const name of SPOTLIGHT) card.classList.toggle(name, card.dataset.person === spotlightId)
-    }
-  }, [spotlightId])
+  }, [tree, personId])
 
   const zoom = (amount: number) =>
     handlers.manualZoom({ amount, svg: chartRef.current!.svg as SVGElement, transition_time: 120 })
 
   return (
     <>
-      <div ref={container} className="f3 tree-chart" />
+      <div
+        ref={container}
+        className="f3 tree-chart"
+        onKeyDown={(event) => {
+          const id = (event.target as HTMLElement).dataset.person
+          if (!id || (event.key !== 'Enter' && event.key !== ' ')) return
+          event.preventDefault()
+          onSelect(id)
+        }}
+      />
       <div className="absolute right-3 bottom-3 z-10 flex flex-col gap-1">
-        <button className="btn h-9 w-9 !px-0 text-lg shadow" aria-label="Zoom in" onClick={() => zoom(1.6)}>
+        <button className="btn w-12 !px-0 text-xl" aria-label="Zoom in" onClick={() => zoom(1.6)}>
           +
         </button>
-        <button className="btn h-9 w-9 !px-0 text-lg shadow" aria-label="Zoom out" onClick={() => zoom(1 / 1.6)}>
+        <button className="btn w-12 !px-0 text-xl" aria-label="Zoom out" onClick={() => zoom(1 / 1.6)}>
           −
         </button>
       </div>

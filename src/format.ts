@@ -15,3 +15,8 @@ const ENTITIES: Record<string, string> = {
   "'": '&#39;',
 }
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ENTITIES[c]!)
+
+/** For matching names regardless of accents and capitals. */
+export const normalise = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0]!

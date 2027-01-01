@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { lifespan } from '../format'
+import { lifespan, normalise } from '../format'
 import type { Tree } from '../model/types'
-
-const normalise = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) => void }) {
   const [query, setQuery] = useState('')
@@ -24,12 +22,12 @@ export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) =
   }
 
   return (
-    <div className="relative w-full max-w-sm">
+    <div className="relative min-w-0 flex-1 md:max-w-72">
       <input
         className="field"
         type="search"
         aria-label="Search people"
-        placeholder="Search by name or city"
+        placeholder="Name or city"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -49,22 +47,22 @@ export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) =
         }}
       />
       {words.length > 0 && (
-        <ul className="absolute z-20 mt-1 w-full rounded-md border border-stone-300 bg-white shadow-lg">
+        <ul className="absolute z-20 mt-1 w-full min-w-72 overflow-hidden rounded-lg border border-neutral-700 bg-white">
           {matches.map((p, i) => (
             <li key={p.id}>
               <button
-                className={`w-full cursor-pointer px-3 py-1.5 text-left text-sm ${i === active ? 'bg-emerald-100' : ''}`}
+                className={`w-full cursor-pointer min-h-12 px-3 py-2 text-left ${i === active ? 'bg-neutral-200' : ''}`}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(p.id)}
               >
                 {p.name}
-                <span className="ml-2 text-stone-500">
+                <span className="ml-2 text-neutral-700">
                   {[lifespan(p), p.place].filter(Boolean).join(' · ')}
                 </span>
               </button>
             </li>
           ))}
-          {matches.length === 0 && <li className="px-3 py-1.5 text-sm text-stone-500">No one found</li>}
+          {matches.length === 0 && <li className="px-3 py-3 text-neutral-700">No one found</li>}
         </ul>
       )}
     </div>
