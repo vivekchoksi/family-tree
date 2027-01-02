@@ -16,6 +16,6 @@ export const onRequestPost: PagesFunction<Env, 'id'> = async ({ request, env, pa
     baseRevision: body.baseRevision,
     editor: body.editor,
     email: body.email,
-    note: `Restored version ${id}`,
+    note: 'Restored an earlier version',
   })
 }

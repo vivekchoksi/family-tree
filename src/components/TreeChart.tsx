@@ -4,18 +4,18 @@ import { escapeHtml, lifespan } from '../format'
 import { toChartData, type ChartDatum } from '../model/toChartData'
 import type { Person, Tree } from '../model/types'
 
-const CARD = { w: 200, h: 92 }
+const CARD = { w: 220, h: 104 }
 /** The smallest the tree is drawn around one person, so names stay readable. */
 const READABLE = 0.85
-const SPOTLIGHT = ['!border-4', '!border-blue-600', '!bg-[#d6e8fa]']
+const SPOTLIGHT = ['!border-4', '!border-blue-500', '!bg-blue-50']
 
 function cardHtml(person: Person, spotlit: boolean): string {
   const line = (text: string, classes: string) =>
     text ? `<div class="${classes}">${escapeHtml(text)}</div>` : ''
-  return `<div data-person="${person.id}" role="button" tabindex="0" class="flex cursor-pointer flex-col justify-center overflow-hidden rounded-[10px] border border-neutral-700 bg-white px-[8px] text-center leading-tight text-neutral-900 ${spotlit ? SPOTLIGHT.join(' ') : ''}" style="width: ${CARD.w}px; height: ${CARD.h}px">
-    ${line(person.name, 'line-clamp-2 text-[16px] font-bold')}
-    ${line(lifespan(person), 'text-[14px]')}
-    ${line(person.place ?? '', 'truncate text-[14px] text-neutral-700')}
+  return `<div data-person="${person.id}" role="button" tabindex="0" class="flex cursor-pointer flex-col justify-center overflow-hidden rounded-lg border border-slate-300 bg-white px-[8px] text-center leading-tight text-slate-800 ${spotlit ? SPOTLIGHT.join(' ') : ''}" style="width: ${CARD.w}px; height: ${CARD.h}px">
+    ${line(person.name, 'line-clamp-2 text-[19px] font-bold')}
+    ${line(lifespan(person), 'text-[17px]')}
+    ${line(person.place ?? '', 'truncate text-[17px] text-slate-600')}
   </div>`
 }
 
@@ -40,8 +40,8 @@ export function TreeChart({ tree, personId, onSelect }: Props) {
     const chart = createChart(element, toChartData(tree) as never)
     chart.setSingleParentEmptyCard(false)
     chart.setShowSiblingsOfMain(true)
-    chart.setCardXSpacing(230)
-    chart.setCardYSpacing(145)
+    chart.setCardXSpacing(250)
+    chart.setCardYSpacing(160)
     // Short, because the library also staggers each generation by 40% of this on a redraw.
     chart.setTransitionTime(120)
     const cards = chart.setCardHtml()
@@ -84,11 +84,11 @@ export function TreeChart({ tree, personId, onSelect }: Props) {
           onSelect(id)
         }}
       />
-      <div className="absolute right-3 bottom-3 z-10 flex flex-col gap-1">
-        <button className="btn w-12 !px-0 text-xl" aria-label="Zoom in" onClick={() => zoom(1.6)}>
+      <div className="absolute right-0 bottom-0 z-10 flex flex-col gap-1">
+        <button className="btn !min-h-10 w-10 !p-0 text-xl" aria-label="Zoom in" onClick={() => zoom(1.6)}>
           +
         </button>
-        <button className="btn w-12 !px-0 text-xl" aria-label="Zoom out" onClick={() => zoom(1 / 1.6)}>
+        <button className="btn !min-h-10 w-10 !p-0 text-xl" aria-label="Zoom out" onClick={() => zoom(1 / 1.6)}>
           −
         </button>
       </div>

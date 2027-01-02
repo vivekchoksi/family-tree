@@ -164,11 +164,15 @@ export function App() {
   const undo = notice?.undo?.after === saved.revision ? notice.undo : undefined
   const personId = known ?? start
 
+  /** The tree and side panel fill the window, and the panel scrolls by itself. */
+  const onPerson = !panel && Boolean(personId)
+
   const content = () => {
     if (panel === 'history') {
       return (
         <History
           current={saved.revision}
+          onBack={() => setPanel(null)}
           onError={fail}
           onRestore={(id) =>
             withEditor(() => void commit((by) => api.restore(id, saved.revision, by), 'Went back to an earlier version.'))
@@ -221,8 +225,8 @@ export function App() {
   }
 
   return (
-    <div ref={page} className="flex h-full flex-col overflow-y-auto bg-white text-neutral-900">
-      <header className="relative z-20 shrink-0 border-b border-neutral-700 p-3">
+    <div className="flex h-full flex-col bg-white text-slate-800">
+      <header className="relative z-20 shrink-0 border-b border-slate-200 bg-slate-50 p-3">
         <Header menu={menu} onTips={() => setTips(true)}>
           <SearchBar tree={tree} onPick={go} />
           <button className="btn shrink-0 whitespace-nowrap max-md:px-2.5" onClick={() => go(null)}>
@@ -231,10 +235,9 @@ export function App() {
         </Header>
       </header>
 
-      <div className="sticky top-0 z-10 shrink-0">
-      <div role="alert">
+      <div role="alert" className="shrink-0">
         {error && (
-          <div className="flex items-center justify-between gap-3 border-b border-neutral-700 bg-red-100 px-4 py-2">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-300 bg-red-100 px-4 py-2">
             {error}
             <button className="btn" onClick={() => setError('')}>
               OK
@@ -242,9 +245,9 @@ export function App() {
           </div>
         )}
       </div>
-      <div role="status">
+      <div role="status" className="shrink-0">
         {notice && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-700 bg-[#d6e8fa] px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2">
             <span className="min-w-0 break-words">{notice.text}</span>
             <span className="flex gap-3">
               {undo && (
@@ -267,11 +270,11 @@ export function App() {
         )}
       </div>
 
+      <div ref={page} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <main className={`flex w-full flex-auto flex-col ${onPerson ? 'shrink-0 md:min-h-0 md:shrink' : 'shrink-0 p-4'}`}>
+          {content()}
+        </main>
       </div>
-
-      <main className="flex w-full flex-auto shrink-0 flex-col p-4">
-        {content()}
-      </main>
       <Footer />
 
       {tips && (

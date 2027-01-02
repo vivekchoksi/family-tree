@@ -9,7 +9,7 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false)
 
   return (
-    <div className="flex h-full flex-col bg-white text-neutral-900">
+    <div className="flex h-full flex-col bg-white text-slate-800">
     <form
       className="mx-auto mt-16 flex w-full max-w-sm flex-1 flex-col gap-3 px-4"
       onSubmit={async (event) => {

@@ -40,7 +40,7 @@ export function Header({ menu, onTips, children }: Props) {
         </button>
         <details ref={more} className="relative shrink-0">
           <summary className="btn flex list-none max-md:px-2.5 items-center [&::-webkit-details-marker]:hidden">More</summary>
-          <ul className="absolute right-0 z-30 mt-1 w-72 max-w-[85vw] overflow-hidden rounded-lg border border-neutral-700 bg-white">
+          <ul className="absolute right-0 z-30 mt-1 w-72 max-w-[85vw] overflow-hidden rounded-lg border border-slate-300 bg-white">
             {menu.map(({ label, action }) => (
               <li key={label}>
                 <button

@@ -77,7 +77,7 @@ export function PersonForm({ initial, submitLabel, onSubmit, onCancel, onUnsaved
         <input className="field mt-1" maxLength={LIMITS.place} value={place} onChange={(e) => setPlace(e.target.value)} />
       </label>
       <label>
-        Short bio (optional)
+        Short bio
         <textarea className="field mt-1" rows={3} maxLength={LIMITS.bio} value={bio} onChange={(e) => setBio(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-3">

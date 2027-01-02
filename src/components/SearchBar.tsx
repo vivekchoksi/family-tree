@@ -27,7 +27,7 @@ export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) =
         className="field"
         type="search"
         aria-label="Search people"
-        placeholder="Name or city"
+        placeholder="Search"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -47,22 +47,22 @@ export function SearchBar({ tree, onPick }: { tree: Tree; onPick: (id: string) =
         }}
       />
       {words.length > 0 && (
-        <ul className="absolute z-20 mt-1 w-full min-w-72 overflow-hidden rounded-lg border border-neutral-700 bg-white">
+        <ul className="absolute z-20 mt-1 w-full min-w-72 overflow-hidden rounded-lg border border-slate-300 bg-white">
           {matches.map((p, i) => (
             <li key={p.id}>
               <button
-                className={`w-full cursor-pointer min-h-12 px-3 py-2 text-left ${i === active ? 'bg-neutral-200' : ''}`}
+                className={`w-full cursor-pointer min-h-12 px-3 py-2 text-left ${i === active ? 'bg-slate-100' : ''}`}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(p.id)}
               >
                 {p.name}
-                <span className="ml-2 text-neutral-700">
+                <span className="ml-2 text-slate-600">
                   {[lifespan(p), p.place].filter(Boolean).join(' · ')}
                 </span>
               </button>
             </li>
           ))}
-          {matches.length === 0 && <li className="px-3 py-3 text-neutral-700">No one found</li>}
+          {matches.length === 0 && <li className="px-3 py-3 text-slate-600">No one found</li>}
         </ul>
       )}
     </div>

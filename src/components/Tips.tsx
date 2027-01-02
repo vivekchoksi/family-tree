@@ -5,7 +5,7 @@ export function Tips({ onClose }: { onClose: () => void }) {
   return (
     <section
       aria-label="How to use this"
-      className="fixed bottom-3 left-3 z-30 w-[calc(100%-1.5rem)] max-w-sm rounded-[10px] border border-neutral-700 bg-white p-4"
+      className="fixed bottom-20 left-3 z-30 w-[calc(100%-1.5rem)] max-w-sm rounded-lg border border-slate-300 bg-white p-4"
     >
       <h2 className="text-lg font-bold">How to use this</h2>
       <ol className="mt-1 list-decimal pl-5">

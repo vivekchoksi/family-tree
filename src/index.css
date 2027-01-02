@@ -20,28 +20,30 @@ summary:focus-visible,
 
 @layer components {
   .btn {
-    @apply min-h-12 cursor-pointer rounded-lg border border-neutral-700 bg-neutral-200 px-4 py-2 hover:bg-neutral-300 disabled:cursor-default disabled:opacity-50;
+    @apply min-h-12 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 hover:bg-slate-50 disabled:cursor-default disabled:opacity-50;
   }
   .btn-primary {
-    @apply min-h-12 cursor-pointer rounded-lg border border-neutral-700 bg-neutral-700 px-4 py-2 text-white hover:bg-black disabled:opacity-50;
+    @apply min-h-12 cursor-pointer rounded-lg border border-slate-600 bg-slate-600 px-4 py-2 text-white hover:bg-slate-700 disabled:cursor-default disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:bg-slate-200;
   }
   .field {
-    @apply min-h-12 w-full rounded-lg border border-neutral-500 bg-white px-3 py-2;
+    @apply min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 py-2;
   }
   .menu-item {
-    @apply min-h-12 w-full cursor-pointer px-4 py-2 text-left hover:bg-neutral-200;
+    @apply min-h-12 w-full cursor-pointer px-4 py-2 text-left hover:bg-slate-100;
   }
 }
 
 /* family-chart defaults to a dark theme */
 .f3.tree-chart {
   --background-color: transparent;
-  --text-color: #171717;
+  --text-color: #1e293b;
   height: 100%;
   width: 100%;
   background: transparent;
   color: var(--text-color);
+  /* The tree is deliberately set in a different font from the rest of the page. */
+  font-family: Helvetica, Arial, sans-serif;
 }
 .f3.tree-chart .link {
-  stroke: #404040;
+  stroke: #94a3b8;
 }

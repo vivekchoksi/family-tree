@@ -3,11 +3,12 @@ import { api, type RevisionInfo } from '../api'
 
 interface Props {
   current: number
+  onBack: () => void
   onRestore: (id: number) => void
   onError: (e: unknown) => void
 }
 
-export function History({ current, onRestore, onError }: Props) {
+export function History({ current, onBack, onRestore, onError }: Props) {
   const [revisions, setRevisions] = useState<RevisionInfo[] | null>(null)
 
   useEffect(() => {
@@ -16,13 +17,16 @@ export function History({ current, onRestore, onError }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-xl">
+      <button className="btn mb-4" onClick={onBack}>
+        Back to tree
+      </button>
       <h2 className="mb-4 text-xl font-bold">History of changes</h2>
       {!revisions && <p>Loading…</p>}
       <ul className="flex flex-col gap-3">
         {revisions?.map((r) => (
-          <li key={r.id} className="rounded-[10px] border border-neutral-700 bg-white p-4">
+          <li key={r.id} className="rounded-lg border border-slate-300 bg-white p-4">
             <div>{r.note}</div>
-            <div className="text-[0.9rem] text-neutral-700">
+            <div className="text-[0.9rem] text-slate-600">
               {r.editor}, {new Date(r.createdAt).toLocaleString()}
             </div>
             {r.id === current ? (

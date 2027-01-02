@@ -23,7 +23,7 @@ export function EditorCard({ onSave, onClose }: Props) {
     <dialog
       ref={dialog}
       aria-labelledby="editor-title"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-[10px] border border-neutral-700 bg-white p-5 text-neutral-900 backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-lg border border-slate-300 bg-white p-5 text-slate-800 backdrop:bg-black/40"
       onCancel={(event) => {
         event.preventDefault()
         onClose()
